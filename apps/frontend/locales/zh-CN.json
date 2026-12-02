@@ -308,6 +308,7 @@
   "settings.java.remove.description": "从 Java 列表中移除此安装项",
   "settings.java.title": "Java",
   "settings.launcher-language.label": "启动器语言",
+  "settings.launcher-language.system": "跟随系统语言",
   "settings.launcher-language.save-error": "无法保存启动器语言：{error}",
   "settings.load-error": "无法加载设置。",
   "settings.memory.automatic": "自动",

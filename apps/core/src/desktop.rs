@@ -15,6 +15,7 @@ pub mod instance_settings;
 pub mod instances;
 pub mod java;
 pub mod launching;
+pub mod locale;
 pub mod project_images;
 pub mod sources;
 

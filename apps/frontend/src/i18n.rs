@@ -6,6 +6,7 @@
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
+use axlauncher_core::desktop::locale::resolve_language;
 use axlauncher_core::state::LauncherLanguage;
 use axlauncher_ui::{App, kit::Global, set_component_locale};
 use rust_embed::RustEmbed;
@@ -33,7 +34,7 @@ fn load_catalogs() -> BTreeMap<String, Catalog> {
 
 fn locale(language: LauncherLanguage) -> &'static str {
     match language {
-        LauncherLanguage::English => SOURCE_LOCALE,
+        LauncherLanguage::English | LauncherLanguage::System => SOURCE_LOCALE,
         LauncherLanguage::SimplifiedChinese => "zh-CN",
     }
 }
@@ -45,10 +46,11 @@ impl Global for ActiveLanguage {}
 pub(crate) fn language(cx: &App) -> LauncherLanguage {
     cx.try_global::<ActiveLanguage>()
         .map(|active| active.0)
-        .unwrap_or_default()
+        .unwrap_or_else(|| resolve_language(LauncherLanguage::default()))
 }
 
-pub(crate) fn set_language(language: LauncherLanguage, cx: &mut App) {
+pub(crate) fn set_language(preferred: LauncherLanguage, cx: &mut App) {
+    let language = resolve_language(preferred);
     if cx
         .try_global::<ActiveLanguage>()
         .is_some_and(|active| active.0 == language)
@@ -67,7 +69,8 @@ pub(crate) fn tr(cx: &App, key: &'static str) -> &'static str {
     text(language(cx), key)
 }
 
-pub(crate) fn text(language: LauncherLanguage, key: &'static str) -> &'static str {
+pub(crate) fn text(preferred: LauncherLanguage, key: &'static str) -> &'static str {
+    let language = resolve_language(preferred);
     CATALOGS
         .get(locale(language))
         .and_then(|catalog| catalog.get(key))

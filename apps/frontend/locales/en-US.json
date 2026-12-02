@@ -308,6 +308,7 @@
   "settings.java.remove.description": "Remove this installation from the Java list",
   "settings.java.title": "Java",
   "settings.launcher-language.label": "Launcher language",
+  "settings.launcher-language.system": "Follow system language",
   "settings.launcher-language.save-error": "Could not save the launcher language: {error}",
   "settings.load-error": "Settings could not be loaded.",
   "settings.memory.automatic": "Automatic",

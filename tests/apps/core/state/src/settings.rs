@@ -268,7 +268,7 @@ fn the_launcher_language_defaults_and_persists_independently_of_minecraft() {
     );
     assert_eq!(
         load_settings(root).unwrap().data.launcher_language(),
-        LauncherLanguage::English
+        LauncherLanguage::System
     );
 
     update_settings(root, |data| {
@@ -287,6 +287,29 @@ fn the_launcher_language_defaults_and_persists_independently_of_minecraft() {
 }
 
 #[test]
+fn following_the_system_language_round_trips_as_a_preference() {
+    let temp = TempRoot::new();
+    let root = temp.path();
+    assert_eq!(
+        load_settings(root).unwrap().data.launcher_language(),
+        LauncherLanguage::System
+    );
+    update_settings(root, |data| {
+        data.set_launcher_language(LauncherLanguage::SimplifiedChinese)
+    })
+    .unwrap();
+    let saved = update_settings(root, |data| {
+        data.set_launcher_language(LauncherLanguage::System)
+    })
+    .unwrap();
+    assert_eq!(saved.launcher_language(), LauncherLanguage::System);
+    let document: Value =
+        serde_json::from_slice(&fs::read(Document::Settings.path(root)).expect("read settings"))
+            .expect("parse settings");
+    assert_eq!(document["data"]["launcher_language"], "system");
+}
+
+#[test]
 fn an_unrecognized_launcher_language_survives_unrelated_updates() {
     for invalid in [r#""fr-FR""#, "null", "42", r#"{"language": "fr-FR"}"#] {
         let temp = TempRoot::new();
@@ -300,7 +323,7 @@ fn an_unrecognized_launcher_language_survives_unrelated_updates() {
 
         let loaded = load_settings(root).unwrap();
         assert_eq!(loaded.origin, SettingsOrigin::Stored);
-        assert_eq!(loaded.data.launcher_language(), LauncherLanguage::English);
+        assert_eq!(loaded.data.launcher_language(), LauncherLanguage::System);
         assert_eq!(loaded.data.theme, ThemeChoice::Light);
         assert_eq!(loaded.data.default_game_language, "ja_jp");
 

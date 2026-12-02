@@ -98,6 +98,11 @@ impl RootView {
         let accounts =
             Self::new_accounts(&loaded, player_input.clone(), events.clone(), window, cx);
         let java = Self::new_java_panel(loaded.paths.clone(), events.clone(), cx);
+        let language_preference = loaded
+            .settings
+            .as_ref()
+            .map(|settings| settings.launcher_language())
+            .unwrap_or_default();
         let mut view = Self {
             page: shell::Page::Home,
             sidebar_collapsed: false,
@@ -125,7 +130,7 @@ impl RootView {
             launches: HashMap::new(),
             game_language,
             environment_feedback: environment::EnvironmentFeedback::default(),
-            language_picker: Self::new_language_picker(window, cx),
+            language_picker: Self::new_language_picker(language_preference, window, cx),
             activity: activity::ActivityLog::new(),
             account_events: PanelSubscriptions::default(),
             install_watchers: HashMap::new(),

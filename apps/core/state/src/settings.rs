@@ -113,6 +113,8 @@ pub struct SettingsData {
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum LauncherLanguage {
     #[default]
+    #[serde(rename = "system")]
+    System,
     #[serde(rename = "en-US")]
     English,
     #[serde(rename = "zh-CN")]

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Axolotl Team
 // SPDX-License-Identifier: GPL-3.0-only
 
+use axlauncher_core::desktop::locale::resolve_language;
 use axlauncher_core::state::{LauncherLanguage, SettingsData, SettingsOrigin, update_settings};
 use axlauncher_core::storage::DataPath;
 use axlauncher_ui::prelude::*;
@@ -14,18 +15,14 @@ use crate::palette_for;
 
 use super::super::RootView;
 
-#[derive(Clone, Copy)]
-pub(in crate::panel) struct LanguageOption(LauncherLanguage);
+#[derive(Clone)]
+pub(in crate::panel) struct LanguageOption(LauncherLanguage, SharedString);
 
 impl SelectItem for LanguageOption {
     type Value = LauncherLanguage;
 
     fn title(&self) -> SharedString {
-        match self.0 {
-            LauncherLanguage::English => "English",
-            LauncherLanguage::SimplifiedChinese => "简体中文",
-        }
-        .into()
+        self.1.clone()
     }
 
     fn value(&self) -> &LauncherLanguage {
@@ -33,21 +30,28 @@ impl SelectItem for LanguageOption {
     }
 }
 
-const OPTIONS: [LanguageOption; 2] = [
-    LanguageOption(LauncherLanguage::English),
-    LanguageOption(LauncherLanguage::SimplifiedChinese),
-];
+fn options(cx: &App) -> Vec<LanguageOption> {
+    vec![
+        LanguageOption(
+            LauncherLanguage::System,
+            tr(cx, "settings.launcher-language.system").into(),
+        ),
+        LanguageOption(LauncherLanguage::English, "English".into()),
+        LanguageOption(LauncherLanguage::SimplifiedChinese, "简体中文".into()),
+    ]
+}
 
 pub(in crate::panel) type LanguagePicker = Entity<SelectState<Vec<LanguageOption>>>;
 
 impl RootView {
     pub(in crate::panel) fn new_language_picker(
+        selected: LauncherLanguage,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> LanguagePicker {
-        let index = OPTIONS.iter().position(|option| option.0 == language(cx));
-        let picker =
-            cx.new(|cx| SelectState::new(OPTIONS.to_vec(), index.map(IndexPath::new), window, cx));
+        let options = options(cx);
+        let index = options.iter().position(|option| option.0 == selected);
+        let picker = cx.new(|cx| SelectState::new(options, index.map(IndexPath::new), window, cx));
         cx.subscribe_in(&picker, window, Self::launcher_language_confirmed)
             .detach();
         picker
@@ -84,7 +88,11 @@ impl RootView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.settings_readonly() || language(cx) == selected {
+        let unchanged = self
+            .settings
+            .as_ref()
+            .is_some_and(|settings| settings.launcher_language() == selected);
+        if self.settings_readonly() || unchanged {
             return;
         }
         let Some(paths) = self.paths.as_ref() else {
@@ -95,7 +103,13 @@ impl RootView {
         }) {
             Ok(saved) => self.apply_language_save(saved, window, cx),
             Err(error) => {
-                self.apply_launcher_language(language(cx), window, cx);
+                let previous = self
+                    .settings
+                    .as_ref()
+                    .map_or(LauncherLanguage::default(), |settings| {
+                        settings.launcher_language()
+                    });
+                self.apply_launcher_language(previous, window, cx);
                 self.environment_feedback.show_error(interpolate(
                     tr(cx, "settings.launcher-language.save-error"),
                     &[("error", &error.to_string())],
@@ -143,11 +157,12 @@ impl RootView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
+        let resolved = resolve_language(selected);
         self.sync_language_picker(selected, window, cx);
-        if language(cx) == selected {
+        if language(cx) == resolved {
             return;
         }
-        set_language(selected, cx);
+        set_language(resolved, cx);
         let root_placeholder = tr(cx, "settings.data-directory.label");
         self.root_input.update(cx, |input, cx| {
             input.set_placeholder(root_placeholder, window, cx);
@@ -161,12 +176,16 @@ impl RootView {
     }
 
     fn sync_language_picker(&self, selected: LauncherLanguage, window: &mut Window, cx: &mut App) {
-        if self.language_picker.read(cx).selected_value() == Some(&selected) {
-            return;
-        }
         self.language_picker.update(cx, |picker, cx| {
-            picker.set_selected_value(&selected, window, cx);
+            picker.set_items(options(cx), window, cx);
+            if picker.selected_value() != Some(&selected) {
+                picker.set_selected_value(&selected, window, cx);
+            }
             cx.notify();
         });
     }
 }
+
+#[cfg(test)]
+#[path = "../../../../../tests/apps/frontend/src/panel/environment/language.rs"]
+mod tests;

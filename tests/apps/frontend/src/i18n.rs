@@ -45,6 +45,18 @@ fn setting_language_changes_lookup_without_changing_keys() {
 }
 
 #[test]
+fn following_the_system_uses_the_detected_interface_language() {
+    let expected = text(
+        resolve_language(LauncherLanguage::System),
+        "navigation.settings",
+    );
+    assert_eq!(
+        text(LauncherLanguage::System, "navigation.settings"),
+        expected
+    );
+}
+
+#[test]
 fn named_arguments_can_be_reordered_without_expanding_their_values() {
     assert_eq!(
         interpolate(

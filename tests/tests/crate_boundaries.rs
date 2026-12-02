@@ -188,6 +188,7 @@ fn resource_owner(dependency: &str) -> Option<&'static str> {
         "axlauncher_event" => Some("axlauncher_core"),
         "reqwest" => Some("axlauncher_network"),
         "libloading" => Some("axlauncher_worker"),
+        "sys-locale" => Some("axlauncher_core"),
         "keyring" | "sysinfo" | "windows-registry" => Some("axlauncher_storage"),
         "gpui-kit" => Some("axlauncher_ui"),
         "rusqlite" => Some("axlauncher_content_index"),
